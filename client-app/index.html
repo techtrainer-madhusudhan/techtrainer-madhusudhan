@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Todo App</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      margin-top: 50px;
+    }
+
+    .container {
+      width: 400px;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .todo {
+      background: #f1f1f1;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .completed {
+      text-decoration: line-through;
+      color: gray;
+    }
+
+    .actions button {
+      width: auto;
+      margin-left: 5px;
+      padding: 5px 8px;
+    }
+
+    h2 {
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Todo App</h2>
+
+  <input id="title" placeholder="Enter task" />
+  <input id="dueDate" type="date" />
+
+  <select id="priority">
+    <option>Low</option>
+    <option>Medium</option>
+    <option>High</option>
+  </select>
+
+  <button onclick="addTodo()">Add Task</button>
+
+  <div id="list"></div>
+</div>
+
+<script>
+const API = "http://localhost:5000/api/todos";
+
+// Load todos
+async function loadTodos() {
+  const res = await fetch(API);
+  const data = await res.json();
+
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach(todo => {
+    const div = document.createElement("div");
+    div.className = "todo";
+
+    const text = document.createElement("span");
+    text.innerText = `${todo.title} (${todo.priority})`;
+    if (todo.completed) text.classList.add("completed");
+
+    // Toggle complete
+    text.onclick = () => toggleTodo(todo._id, !todo.completed);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const delBtn = document.createElement("button");
+    delBtn.innerText = "Delete";
+    delBtn.onclick = () => deleteTodo(todo._id);
+
+    actions.appendChild(delBtn);
+
+    div.appendChild(text);
+    div.appendChild(actions);
+
+    list.appendChild(div);
+  });
+}
+
+// Add todo
+async function addTodo() {
+  const title = document.getElementById("title").value;
+  const dueDate = document.getElementById("dueDate").value;
+  const priority = document.getElementById("priority").value;
+
+  if (!title) {
+    alert("Enter task!");
+    return;
+  }
+
+  await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ title, dueDate, priority })
+  });
+
+  document.getElementById("title").value = "";
+  document.getElementById("dueDate").value = "";
+
+  loadTodos();
+}
+
+// Delete todo
+async function deleteTodo(id) {
+  await fetch(`${API}/${id}`, {
+    method: "DELETE"
+  });
+
+  loadTodos();
+}
+
+// Toggle complete
+async function toggleTodo(id, completed) {
+  await fetch(`${API}/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ completed })
+  });
+
+  loadTodos();
+}
+
+// Load on page start
+loadTodos();
+</script>
+
+</body>
+</html>
